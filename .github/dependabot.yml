@@ -12,22 +12,26 @@ updates:
   - package-ecosystem: docker
     directories:
       - compose/local/django/
+      - compose/local/node/
       - compose/production/django/
     schedule:
       interval: daily
     ignore:
-      - dependency-name: "*"
+      - dependency-name: python
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      - dependency-name: "*uv"
         update-types:
           - version-update:semver-major
           - version-update:semver-minor
     groups:
-      docker-python:
+      docker:
         patterns:
           - "*"
 
   - package-ecosystem: docker
     directories:
-      - compose/local/node/
       - compose/production/postgres/
       - compose/production/traefik/
     schedule:
@@ -48,3 +52,22 @@ updates:
         update-types:
           - minor
           - patch
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    groups:
+      npm:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: daily
+    groups:
+      pre-commit:
+        patterns:
+          - "*"
