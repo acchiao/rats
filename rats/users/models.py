@@ -1,4 +1,3 @@
-
 from typing import ClassVar
 
 from django.contrib.auth.models import AbstractUser
@@ -14,7 +13,7 @@ class User(AbstractUser):
     """
     Default custom user model for rats.
     If adding fields that need to be filled at user signup,
-    check forms.SignupForm and forms.SocialSignupForms accordingly.
+    check forms.UserSignupForm and forms.UserSocialSignupForm accordingly.
     """
 
     # First and last name do not cover name patterns around the globe

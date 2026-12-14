@@ -47,7 +47,6 @@ class TestUserAdmin:
     @pytest.fixture
     def _force_allauth(self, settings):
         settings.DJANGO_ADMIN_FORCE_ALLAUTH = True
-        # Reload the admin module to apply the setting change
         import rats.users.admin as users_admin  # noqa: PLC0415
 
         with contextlib.suppress(admin.sites.AlreadyRegistered):  # type: ignore[attr-defined]
@@ -60,6 +59,5 @@ class TestUserAdmin:
         request.user = AnonymousUser()
         response = admin.site.login(request)
 
-        # The `admin` login view should redirect to the `allauth` login view
         target_url = reverse(settings.LOGIN_URL) + "?next=" + request.path
         assertRedirects(response, target_url, fetch_redirect_response=False)

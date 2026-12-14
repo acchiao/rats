@@ -29,14 +29,6 @@ pytestmark = pytest.mark.django_db
 
 
 class TestUserUpdateView:
-    """
-    TODO:
-        extracting view initialization code as class-scoped fixture
-        would be great if only pytest-django supported non-function-scoped
-        fixture db access -- this is a work-in-progress for now:
-        https://github.com/pytest-dev/pytest-django/pull/258
-    """
-
     def dummy_get_response(self, request: HttpRequest):
         return None
 
@@ -61,14 +53,12 @@ class TestUserUpdateView:
         view = UserUpdateView()
         request = rf.get("/fake-url/")
 
-        # Add the session/message middleware to the request
         SessionMiddleware(self.dummy_get_response).process_request(request)
         MessageMiddleware(self.dummy_get_response).process_request(request)
         request.user = user
 
         view.request = request
 
-        # Initialize the form
         form = UserAdminChangeForm()
         form.cleaned_data = {}
         form.instance = user
