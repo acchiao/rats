@@ -1,14 +1,19 @@
-FROM docker.io/node:26.5-bookworm-slim AS client-builder
+FROM --platform=$BUILDPLATFORM docker.io/node:26.5-bookworm-slim AS client-builder
 
 ARG APP_HOME=/app
 WORKDIR ${APP_HOME}
-COPY ./package.json ./package-lock.json ${APP_HOME}
-RUN npm ci && npm cache clean --force
-COPY . ${APP_HOME}
+COPY ./package.json ./package-lock.json ${APP_HOME}/
+RUN npm ci
+COPY ./webpack ${APP_HOME}/webpack
+COPY ./rats/static ${APP_HOME}/rats/static
 RUN npm run build
-FROM ghcr.io/astral-sh/uv:python3.14-bookworm-slim AS python-build-stage
+FROM ghcr.io/astral-sh/uv:0.13.15 AS uv
 
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=0
+FROM python:3.14-slim-bookworm AS python-build-stage
+
+COPY --from=uv /uv /bin/uv
+
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=0 UV_PROJECT_ENVIRONMENT=/opt/venv
 
 ARG APP_HOME=/app
 
@@ -27,26 +32,19 @@ COPY . ${APP_HOME}
 COPY --from=client-builder ${APP_HOME}/rats/static/webpack_bundles ${APP_HOME}/rats/static/webpack_bundles
 COPY --from=client-builder ${APP_HOME}/webpack-stats.json ${APP_HOME}/webpack-stats.json
 
-
-RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,source=uv.lock,target=uv.lock \
-    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    uv sync --locked --no-dev
-
 FROM python:3.14-slim-bookworm AS python-run-stage
 
 ARG APP_HOME=/app
 
 WORKDIR ${APP_HOME}
 
-RUN addgroup --system django \
-  && adduser --system --ingroup django --home /home/django django
+RUN addgroup --system --gid 1000 django \
+  && adduser --system --uid 1000 --ingroup django --home /home/django django
 
 
 RUN apt-get update && apt-get install --no-install-recommends -y \
-  libpq-dev \
+  libpq5 \
   wait-for-it \
-  && apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false \
   && rm -rf /var/lib/apt/lists/*
 
 
@@ -56,12 +54,14 @@ COPY --chown=django:django --chmod=755 ./compose/production/django/celery/worker
 COPY --chown=django:django --chmod=755 ./compose/production/django/celery/beat/start /start-celerybeat
 COPY --chown=django:django --chmod=755 ./compose/production/django/celery/flower/start /start-flower
 
+# venv in its own layer so a code-only change does not re-push it
+COPY --from=python-build-stage --chown=django:django /opt/venv /opt/venv
 COPY --from=python-build-stage --chown=django:django ${APP_HOME} ${APP_HOME}
 
 RUN chown django:django ${APP_HOME}
 
-ENV PATH="/app/.venv/bin:$PATH"
+ENV PATH="/opt/venv/bin:$PATH"
 
-USER django
+USER 1000
 
 ENTRYPOINT ["/entrypoint"]
