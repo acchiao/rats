@@ -62,12 +62,3 @@ updates:
         update-types:
           - minor
           - patch
-
-  - package-ecosystem: pre-commit
-    directory: /
-    schedule:
-      interval: daily
-    groups:
-      pre-commit:
-        patterns:
-          - "*"
