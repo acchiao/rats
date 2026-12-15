@@ -35,3 +35,12 @@ manage +args:
 # pytest: Run tests with pytest.
 pytest *args:
     @docker compose run --rm django pytest {{args}}
+
+# lint: Run linters and formatters, fixing what they can.
+lint:
+    uv run --only-group dev ruff check --fix
+    uv run --only-group dev ruff format
+    -uv run --only-group dev pyproject-fmt pyproject.toml
+    -uv run --only-group dev djlint rats/templates --reformat
+    uv run --only-group dev djlint rats/templates --lint
+    node_modules/.bin/prettier --write .
