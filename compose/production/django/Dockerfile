@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM docker.io/node:26.5-bookworm-slim AS client-builder
+FROM --platform=$BUILDPLATFORM docker.io/node:26.15-bookworm-slim AS client-builder
 
 ARG APP_HOME=/app
 WORKDIR ${APP_HOME}
