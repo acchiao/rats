@@ -177,6 +177,12 @@ jobs:
           helm install rats charts/rats --wait --timeout 5m -f charts/rats/ci/test-values.yaml \
             --set image.repository=rats,image.tag=kind,env.POSTGRES_HOST="$postgres_ip"
       - run: helm test rats
+      # /healthz/ and the pod status never touch Redis: ask the worker over the broker, then require clean starts
+      - name: check celery
+        run: |
+          timeout 60 bash -c 'until kubectl exec deploy/rats-worker -- celery -A config.celery_app inspect ping --timeout 5; do sleep 5; done'
+          kubectl get pods
+          ! grep -q '[1-9]' <<<"$(kubectl get pods -l app.kubernetes.io/instance=rats -o jsonpath='{..restartCount}')"
       - if: failure()
         run: |
           kubectl get pods,jobs
