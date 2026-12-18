@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "rats.fullname" . | trunc 50 | trimSuffix "-" }}-test-healthz
+  labels:
+    {{- include "rats.labels" . | nindent 4 }}
+    app.kubernetes.io/component: test
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  {{- include "rats.podCommon" . | nindent 2 }}
+  containers:
+    - name: healthz
+      image: {{ include "rats.image" . }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 8 }}
+      # command, not args: skips the image entrypoint, which needs the Postgres settings
+      command:
+        - python
+        - -c
+        - |
+          import urllib.request
+          urllib.request.urlopen("http://{{ include "rats.fullname" . }}:{{ .Values.service.port }}/healthz/", timeout=5)
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 64Mi

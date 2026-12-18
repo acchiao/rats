@@ -1,0 +1,10 @@
+# Placeholder values for the chart job in .github/workflows/ci.yml, ingress on so it is validated too
+image:
+  tag: ci
+existingSecret: ci
+env:
+  POSTGRES_HOST: postgres
+  DJANGO_GCP_STORAGE_BUCKET_NAME: ci
+  MAILGUN_DOMAIN: ci.example.com
+ingress:
+  enabled: true

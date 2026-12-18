@@ -1,0 +1,36 @@
+{{- if .Values.migrate.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "rats.fullname" . | trunc 55 | trimSuffix "-" }}-migrate
+  labels:
+    {{- include "rats.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migrate
+  annotations:
+    # before the Deployments: beat crashes on a database without its tables
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: {{ .Values.migrate.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        {{- include "rats.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: migrate
+    spec:
+      {{- if not .Values.serviceAccount.create }}
+      # a chart-created ServiceAccount does not exist yet at pre-install, so only an existing one is used
+      serviceAccountName: {{ include "rats.serviceAccountName" . }}
+      {{- end }}
+      {{- include "rats.podCommon" . | nindent 6 }}
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          {{- include "rats.containerCommon" . | nindent 10 }}
+          args: ["python", "manage.py", "migrate", "--noinput"]
+          env:
+            {{- include "rats.env" . | trim | nindent 12 }}
+          resources:
+            {{- toYaml .Values.migrate.resources | nindent 12 }}
+{{- end }}
