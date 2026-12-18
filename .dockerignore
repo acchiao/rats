@@ -1,3 +1,4 @@
+**/__pycache__/
 .devcontainer
 .editorconfig
 .env
@@ -7,11 +8,15 @@
 .github
 .gitignore
 .mypy_cache
+.prettierignore
 .pytest_cache
 .ruff_cache
 .venv/
-**/__pycache__/
+LICENSE
+README.md
+docker-compose.*.yml
+justfile
 node_modules
 rats/static/webpack_bundles
-webpack-stats.json
 staticfiles/
+webpack-stats.json
