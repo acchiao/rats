@@ -15,7 +15,7 @@
 {{- define "rats.labels" -}}
 helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
 {{ include "rats.selectorLabels" . }}
-app.kubernetes.io/version: {{ .Values.image.tag | default .Chart.AppVersion | quote }}
+app.kubernetes.io/version: {{ include "rats.imageTag" . | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
@@ -32,8 +32,12 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 {{- end }}
 
+{{- define "rats.imageTag" -}}
+{{- required "image.tag is required, use the git SHA" (.Values.image.tag | default .Chart.AppVersion) }}
+{{- end }}
+
 {{- define "rats.image" -}}
-{{ .Values.image.repository }}:{{ required "image.tag is required, use the git SHA" .Values.image.tag }}
+{{ .Values.image.repository }}:{{ include "rats.imageTag" . }}
 {{- end }}
 
 {{- define "rats.podCommon" -}}

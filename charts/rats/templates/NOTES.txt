@@ -1,4 +1,4 @@
-rats {{ .Values.image.tag }} deployed as {{ include "rats.fullname" . }}.
+rats {{ include "rats.imageTag" . }} deployed as {{ include "rats.fullname" . }}.
 
 Check that the Service reaches a live web pod:
   helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
