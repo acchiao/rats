@@ -9,5 +9,5 @@ async def websocket_application(scope, receive, send):
             break
 
         if event["type"] == "websocket.receive":
-            if event["text"] == "ping":
+            if event.get("text") == "ping":
                 await send({"type": "websocket.send", "text": "pong!"})
