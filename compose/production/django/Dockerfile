@@ -20,10 +20,12 @@ ARG APP_HOME=/app
 
 WORKDIR ${APP_HOME}
 
-RUN apt-get update && apt-get install --no-install-recommends -y \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+  && apt-get update && apt-get install --no-install-recommends -y \
   build-essential \
   libpq-dev
-
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
@@ -55,10 +57,12 @@ RUN addgroup --system --gid 1000 django \
   && adduser --system --uid 1000 --ingroup django --home /home/django django
 
 
-RUN apt-get update && apt-get install --no-install-recommends -y \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+  && apt-get update && apt-get install --no-install-recommends -y \
   libpq5 \
-  wait-for-it \
-  && rm -rf /var/lib/apt/lists/*
+  wait-for-it
 
 
 COPY --chmod=755 ./compose/production/django/entrypoint /entrypoint
