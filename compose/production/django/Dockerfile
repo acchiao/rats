@@ -76,6 +76,9 @@ COPY --from=python-build-stage /opt/venv /opt/venv
 COPY --from=python-build-stage ${APP_HOME} ${APP_HOME}
 
 ENV PATH="/opt/venv/bin:$PATH"
+ENV DJANGO_SETTINGS_MODULE=config.settings.production \
+    PYTHONUNBUFFERED=1 \
+    PYTHONFAULTHANDLER=1
 
 USER 1000
 
