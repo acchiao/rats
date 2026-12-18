@@ -3,6 +3,5 @@ name: rats
 description: Django web, Celery worker and Celery beat for rats
 type: application
 version: 0.1.0
-appVersion: "0.0.0"
 sources:
   - https://github.com/acchiao/rats

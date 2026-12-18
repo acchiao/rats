@@ -1,7 +1,8 @@
 image:
   # -- Image built by .github/workflows/ci.yml
   repository: ghcr.io/acchiao/rats
-  # -- Required. Full git SHA tag from the CI publish job. Do not deploy latest.
+  # -- The full git SHA from the CI publish job, never latest. It defaults to the
+  # appVersion that CI sets on published charts. A local checkout has no appVersion, so set it there.
   tag: ""
   # -- IfNotPresent is safe because tags are immutable git SHAs
   pullPolicy: IfNotPresent

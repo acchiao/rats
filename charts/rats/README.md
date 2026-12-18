@@ -1,6 +1,6 @@
 # rats
 
-![Version: 0.1.0](https://img.shields.io/badge/Version-0.1.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.0.0](https://img.shields.io/badge/AppVersion-0.0.0-informational?style=flat-square)
+![Version: 0.1.0](https://img.shields.io/badge/Version-0.1.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
 
 Django web, Celery worker and Celery beat for rats
 
@@ -22,7 +22,7 @@ Django web, Celery worker and Celery beat for rats
 | fullnameOverride | string | `""` | Replaces the whole generated name prefix (<release>-rats) on every resource |
 | image.pullPolicy | string | `"IfNotPresent"` | IfNotPresent is safe because tags are immutable git SHAs |
 | image.repository | string | `"ghcr.io/acchiao/rats"` | Image built by .github/workflows/ci.yml |
-| image.tag | string | `""` | Required. Full git SHA tag from the CI publish job. Do not deploy latest. |
+| image.tag | string | `""` | The full git SHA from the CI publish job, never latest. It defaults to the appVersion that CI sets on published charts. A local checkout has no appVersion, so set it there. |
 | imagePullSecrets | list | `[]` | Names of existing registry Secrets, as a list of {name: ...}. Not needed while the image is public. |
 | ingress.annotations | object | `{}` | Ingress annotations, e.g. for cert-manager or the ingress controller |
 | ingress.className | string | `""` | IngressClass name. Empty uses the cluster default. |

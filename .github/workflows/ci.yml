@@ -37,7 +37,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: uvx --from rust-just==1.59.0 just lint
-      # staged so files lint created, e.g. a new chart README, fail too
       - run: git add -A && git diff --cached --exit-code
 
   render:
@@ -48,7 +47,8 @@ jobs:
         with:
           persist-credentials: false
       - run: helm lint charts/rats --strict -f charts/rats/ci/test-values.yaml
-      - run: |
+      - name: validate manifests
+        run: |
           set -o pipefail
           helm template rats charts/rats -f charts/rats/ci/test-values.yaml \
             | docker run --rm -i ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e -strict -summary -
@@ -76,7 +76,6 @@ jobs:
 
   build:
     name: build (${{ matrix.arch }})
-    # holds packages: write, so no action runs here before the lockfile check passes
     needs: verify
     strategy:
       matrix:
@@ -131,7 +130,6 @@ jobs:
   install:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
-    # external database and broker for the chart, same images as docker-compose.production.yml
     services:
       postgres:
         image: docker.io/postgres:18
@@ -164,7 +162,6 @@ jobs:
           POSTGRES: ${{ job.services.postgres.id }}
           REDIS: ${{ job.services.redis.id }}
         run: |
-          # pods reach a service container by its IP once it shares the kind network
           kind_ip() { docker network connect kind "$1" && docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' "$1"; }
           postgres_ip="$(kind_ip "$POSTGRES")"
           redis_ip="$(kind_ip "$REDIS")"
@@ -211,3 +208,15 @@ jobs:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.index.outputs.digest }}
           push-to-registry: true
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: push chart
+        env:
+          CHARTS: oci://ghcr.io/${{ github.repository_owner }}/charts
+        run: |
+          version="$(yq .version charts/rats/Chart.yaml)"
+          helm package charts/rats -d "$RUNNER_TEMP" --version "$version-$GITHUB_SHA" --app-version "$GITHUB_SHA"
+          helm package charts/rats -d "$RUNNER_TEMP" --version "$version" --app-version "$GITHUB_SHA"
+          helm push "$RUNNER_TEMP/rats-$version-$GITHUB_SHA.tgz" "$CHARTS"
+          helm push "$RUNNER_TEMP/rats-$version.tgz" "$CHARTS"
