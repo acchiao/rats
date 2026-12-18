@@ -4,4 +4,4 @@ set -o errexit
 set -o pipefail
 set -o nounset
 
-exec celery -A config.celery_app worker -l INFO
+exec celery -A config.celery_app worker -l INFO --concurrency="${CELERY_WORKER_CONCURRENCY:-2}" --max-tasks-per-child=100 --max-memory-per-child="${CELERY_WORKER_MAX_MEMORY_KB:-200000}"

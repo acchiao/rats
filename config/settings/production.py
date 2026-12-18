@@ -16,7 +16,9 @@ from .base import env
 SECRET_KEY = env("DJANGO_SECRET_KEY")
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["rats.dev"])
 
-DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)
+# pooling replaces persistent connections under ASGI and requires CONN_MAX_AGE=0
+DATABASES["default"]["CONN_MAX_AGE"] = 0
+DATABASES["default"].setdefault("OPTIONS", {})["pool"] = True
 
 CACHES = {
     "default": {
@@ -74,6 +76,8 @@ EMAIL_SUBJECT_PREFIX = env(
     default="[rats] ",
 )
 ACCOUNT_EMAIL_SUBJECT_PREFIX = EMAIL_SUBJECT_PREFIX
+# allauth rate limits read the client IP from X-Forwarded-For set by the one Traefik hop
+ALLAUTH_TRUSTED_PROXY_COUNT = env.int("ALLAUTH_TRUSTED_PROXY_COUNT", default=1)
 
 ADMIN_URL = env("DJANGO_ADMIN_URL")
 

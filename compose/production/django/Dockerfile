@@ -33,7 +33,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-install-project --no-dev
 COPY . ${APP_HOME}
 # runtime user cannot write __pycache__ under the root-owned app dir
-RUN python -m compileall -q ${APP_HOME}
+RUN python -m compileall -q -j0 --invalidation-mode unchecked-hash ${APP_HOME}
 COPY --from=client-builder ${APP_HOME}/rats/static/webpack_bundles ${APP_HOME}/rats/static/webpack_bundles
 COPY --from=client-builder ${APP_HOME}/webpack-stats.json ${APP_HOME}/webpack-stats.json
 # placeholders only satisfy settings import, collectstatic touches no service
@@ -76,6 +76,9 @@ COPY --from=python-build-stage /opt/venv /opt/venv
 COPY --from=python-build-stage ${APP_HOME} ${APP_HOME}
 
 ENV PATH="/opt/venv/bin:$PATH"
+ENV DJANGO_SETTINGS_MODULE=config.settings.production \
+    PYTHONUNBUFFERED=1 \
+    PYTHONFAULTHANDLER=1
 
 USER 1000
 
