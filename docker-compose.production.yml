@@ -12,11 +12,14 @@ services:
       dockerfile: ./compose/production/django/Dockerfile
     image: rats_production_django
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     env_file:
       - ./.envs/.production/.django
       - ./.envs/.production/.postgres
+    restart: unless-stopped
     command: /start
 
   postgres:
@@ -29,6 +32,13 @@ services:
       - production_postgres_data_backups:/backups
     env_file:
       - ./.envs/.production/.postgres
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
 
   traefik:
     build:
@@ -37,6 +47,7 @@ services:
     image: rats_production_traefik
     depends_on:
       - django
+    restart: unless-stopped
     volumes:
       - production_traefik:/etc/traefik/acme
     ports:
@@ -46,9 +57,15 @@ services:
 
   redis:
     image: docker.io/redis:8.12
-
+    restart: unless-stopped
     volumes:
       - production_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
 
   celeryworker:
     <<: *django
