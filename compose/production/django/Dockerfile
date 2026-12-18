@@ -34,6 +34,16 @@ COPY . ${APP_HOME}
 RUN python -m compileall -q ${APP_HOME}
 COPY --from=client-builder ${APP_HOME}/rats/static/webpack_bundles ${APP_HOME}/rats/static/webpack_bundles
 COPY --from=client-builder ${APP_HOME}/webpack-stats.json ${APP_HOME}/webpack-stats.json
+# placeholders only satisfy settings import, collectstatic touches no service
+RUN DJANGO_SETTINGS_MODULE=config.settings.production \
+    DJANGO_SECRET_KEY=collectstatic-build-only \
+    DATABASE_URL=postgres://build:build@localhost/build \
+    DJANGO_GCP_STORAGE_BUCKET_NAME=build \
+    DJANGO_ADMIN_URL=build/ \
+    MAILGUN_API_KEY=build \
+    MAILGUN_DOMAIN=build \
+    SENTRY_DSN= \
+    /opt/venv/bin/python manage.py collectstatic --noinput
 
 FROM python:3.14-slim-bookworm AS python-run-stage
 
@@ -60,9 +70,6 @@ COPY --chmod=755 ./compose/production/django/celery/flower/start /start-flower
 # venv in its own layer so a code-only change does not re-push it
 COPY --from=python-build-stage /opt/venv /opt/venv
 COPY --from=python-build-stage ${APP_HOME} ${APP_HOME}
-
-# code and venv stay root-owned, collectstatic in start only writes here
-RUN install -d -o django -g django ${APP_HOME}/staticfiles
 
 ENV PATH="/opt/venv/bin:$PATH"
 
