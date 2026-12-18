@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM --platform=$BUILDPLATFORM docker.io/node:26.5-bookworm-slim AS client-builder
 
 ARG APP_HOME=/app
@@ -19,18 +20,32 @@ ARG APP_HOME=/app
 
 WORKDIR ${APP_HOME}
 
-RUN apt-get update && apt-get install --no-install-recommends -y \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+  && apt-get update && apt-get install --no-install-recommends -y \
   build-essential \
   libpq-dev
-
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     uv sync --locked --no-install-project --no-dev
 COPY . ${APP_HOME}
+# runtime user cannot write __pycache__ under the root-owned app dir
+RUN python -m compileall -q ${APP_HOME}
 COPY --from=client-builder ${APP_HOME}/rats/static/webpack_bundles ${APP_HOME}/rats/static/webpack_bundles
 COPY --from=client-builder ${APP_HOME}/webpack-stats.json ${APP_HOME}/webpack-stats.json
+# placeholders only satisfy settings import, collectstatic touches no service
+RUN DJANGO_SETTINGS_MODULE=config.settings.production \
+    DJANGO_SECRET_KEY=collectstatic-build-only \
+    DATABASE_URL=postgres://build:build@localhost/build \
+    DJANGO_GCP_STORAGE_BUCKET_NAME=build \
+    DJANGO_ADMIN_URL=build/ \
+    MAILGUN_API_KEY=build \
+    MAILGUN_DOMAIN=build \
+    SENTRY_DSN= \
+    /opt/venv/bin/python manage.py collectstatic --noinput
 
 FROM python:3.14-slim-bookworm AS python-run-stage
 
@@ -42,23 +57,23 @@ RUN addgroup --system --gid 1000 django \
   && adduser --system --uid 1000 --ingroup django --home /home/django django
 
 
-RUN apt-get update && apt-get install --no-install-recommends -y \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+  && apt-get update && apt-get install --no-install-recommends -y \
   libpq5 \
-  wait-for-it \
-  && rm -rf /var/lib/apt/lists/*
+  wait-for-it
 
 
-COPY --chown=django:django --chmod=755 ./compose/production/django/entrypoint /entrypoint
-COPY --chown=django:django --chmod=755 ./compose/production/django/start /start
-COPY --chown=django:django --chmod=755 ./compose/production/django/celery/worker/start /start-celeryworker
-COPY --chown=django:django --chmod=755 ./compose/production/django/celery/beat/start /start-celerybeat
-COPY --chown=django:django --chmod=755 ./compose/production/django/celery/flower/start /start-flower
+COPY --chmod=755 ./compose/production/django/entrypoint /entrypoint
+COPY --chmod=755 ./compose/production/django/start /start
+COPY --chmod=755 ./compose/production/django/celery/worker/start /start-celeryworker
+COPY --chmod=755 ./compose/production/django/celery/beat/start /start-celerybeat
+COPY --chmod=755 ./compose/production/django/celery/flower/start /start-flower
 
 # venv in its own layer so a code-only change does not re-push it
-COPY --from=python-build-stage --chown=django:django /opt/venv /opt/venv
-COPY --from=python-build-stage --chown=django:django ${APP_HOME} ${APP_HOME}
-
-RUN chown django:django ${APP_HOME}
+COPY --from=python-build-stage /opt/venv /opt/venv
+COPY --from=python-build-stage ${APP_HOME} ${APP_HOME}
 
 ENV PATH="/opt/venv/bin:$PATH"
 
