@@ -65,15 +65,15 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
   wait-for-it
 
 
-COPY --chmod=755 ./compose/production/django/entrypoint /entrypoint
-COPY --chmod=755 ./compose/production/django/start /start
-COPY --chmod=755 ./compose/production/django/celery/worker/start /start-celeryworker
-COPY --chmod=755 ./compose/production/django/celery/beat/start /start-celerybeat
-COPY --chmod=755 ./compose/production/django/celery/flower/start /start-flower
+COPY --link --chmod=755 ./compose/production/django/entrypoint /entrypoint
+COPY --link --chmod=755 ./compose/production/django/start /start
+COPY --link --chmod=755 ./compose/production/django/celery/worker/start /start-celeryworker
+COPY --link --chmod=755 ./compose/production/django/celery/beat/start /start-celerybeat
+COPY --link --chmod=755 ./compose/production/django/celery/flower/start /start-flower
 
 # venv in its own layer so a code-only change does not re-push it
-COPY --from=python-build-stage /opt/venv /opt/venv
-COPY --from=python-build-stage ${APP_HOME} ${APP_HOME}
+COPY --link --from=python-build-stage /opt/venv /opt/venv
+COPY --link --from=python-build-stage ${APP_HOME} ${APP_HOME}
 
 ENV PATH="/opt/venv/bin:$PATH"
 ENV DJANGO_SETTINGS_MODULE=config.settings.production \
