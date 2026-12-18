@@ -32,9 +32,15 @@ spec:
           args: ["/start-celeryworker"]
           env:
             {{- include "rats.env" . | trim | nindent 12 }}
-          livenessProbe:
+          startupProbe:
             exec:
               # sh expands $HOSTNAME, the worker's node name is celery@<pod name>
+              command: ["sh", "-c", "celery -A config.celery_app inspect ping -d celery@$HOSTNAME --timeout 5"]
+            periodSeconds: 20
+            timeoutSeconds: 20
+            failureThreshold: 9
+          livenessProbe:
+            exec:
               command: ["sh", "-c", "celery -A config.celery_app inspect ping -d celery@$HOSTNAME --timeout 5"]
             periodSeconds: 60
             timeoutSeconds: 20
