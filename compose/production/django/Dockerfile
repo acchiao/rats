@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM --platform=$BUILDPLATFORM docker.io/node:26.5-bookworm-slim AS client-builder
+FROM --platform=$BUILDPLATFORM docker.io/node:26.14-bookworm-slim AS client-builder
 
 ARG APP_HOME=/app
 WORKDIR ${APP_HOME}
@@ -8,7 +8,7 @@ RUN npm ci
 COPY ./webpack ${APP_HOME}/webpack
 COPY ./rats/static ${APP_HOME}/rats/static
 RUN npm run build
-FROM ghcr.io/astral-sh/uv:0.13.15 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.17 AS uv
 
 FROM python:3.14-slim-bookworm AS python-build-stage
 
