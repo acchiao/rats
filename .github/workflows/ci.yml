@@ -40,7 +40,7 @@ jobs:
       # staged so files lint created, e.g. a new chart README, fail too
       - run: git add -A && git diff --cached --exit-code
 
-  chart:
+  render:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
@@ -126,9 +126,63 @@ jobs:
           provenance: mode=max
           sbom: true
 
+  install:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    # external database and broker for the chart, same images as docker-compose.production.yml
+    services:
+      postgres:
+        image: docker.io/postgres:18
+        env:
+          POSTGRES_USER: rats
+          POSTGRES_DB: rats
+          POSTGRES_PASSWORD: kind-placeholder
+        options: --health-cmd "pg_isready -U rats -d rats" --health-interval 2s --health-timeout 5s --health-retries 30
+      redis:
+        image: docker.io/redis:8.12
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: compose/production/django/Dockerfile
+          load: true
+          tags: rats:kind
+          cache-from: type=gha,scope=django-production-amd64
+          provenance: false
+      - run: |
+          kind create cluster --wait 120s
+          kind load docker-image rats:kind
+      - name: install chart
+        env:
+          POSTGRES: ${{ job.services.postgres.id }}
+          REDIS: ${{ job.services.redis.id }}
+        run: |
+          # pods reach a service container by its IP once it shares the kind network
+          kind_ip() { docker network connect kind "$1" && docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' "$1"; }
+          postgres_ip="$(kind_ip "$POSTGRES")"
+          redis_ip="$(kind_ip "$REDIS")"
+          kubectl create secret generic ci \
+            --from-literal=DJANGO_SECRET_KEY=kind-placeholder-not-a-real-secret-0123456789 \
+            --from-literal=POSTGRES_USER=rats --from-literal=POSTGRES_DB=rats \
+            --from-literal=POSTGRES_PASSWORD=kind-placeholder \
+            --from-literal=REDIS_URL="redis://$redis_ip:6379/0" \
+            --from-literal=MAILGUN_API_KEY=kind --from-literal=SENTRY_DSN=
+          helm install rats charts/rats --wait --timeout 5m -f charts/rats/ci/test-values.yaml \
+            --set image.repository=rats,image.tag=kind,env.POSTGRES_HOST="$postgres_ip"
+      - run: helm test rats
+      - if: failure()
+        run: |
+          kubectl get pods,jobs
+          kubectl logs --all-containers --prefix --tail 50 -l app.kubernetes.io/instance=rats
+
   publish:
     if: github.event_name == 'push'
-    needs: [verify, lint, chart, test, build]
+    needs: [verify, lint, render, install, test, build]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
