@@ -60,10 +60,10 @@ jobs:
           set: |
             django.cache-from=type=gha,scope=django-cached-tests
             ${{ github.event_name == 'push' && 'django.cache-to=type=gha,scope=django-cached-tests,mode=max' || '' }}
-      - run: docker compose -f docker-compose.local.yml run --rm django python manage.py makemigrations --check
-      - run: docker compose -f docker-compose.local.yml run --rm django python manage.py migrate
-      - run: docker compose -f docker-compose.local.yml run django pytest
-      - run: docker compose -f docker-compose.local.yml down
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uvx --from rust-just==1.59.0 just manage makemigrations --check
+      - run: uvx --from rust-just==1.59.0 just manage migrate
+      - run: uvx --from rust-just==1.59.0 just pytest
 
   build:
     name: build (${{ matrix.arch }})
