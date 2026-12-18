@@ -1,0 +1,8 @@
+rats {{ .Values.image.tag }} deployed as {{ include "rats.fullname" . }}.
+
+Check that the Service reaches a live web pod:
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
+
+Or check by hand (through a port-forward only /healthz/ answers, other paths return 400 unless the Host header is in DJANGO_ALLOWED_HOSTS):
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "rats.fullname" . }} 8080:{{ .Values.service.port }}
+  curl http://localhost:8080/healthz/

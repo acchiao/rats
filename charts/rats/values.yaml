@@ -1,0 +1,155 @@
+image:
+  # -- Image built by .github/workflows/ci.yml
+  repository: ghcr.io/acchiao/rats
+  # -- Required. Full git SHA tag from the CI publish job. Do not deploy latest.
+  tag: ""
+  # -- IfNotPresent is safe because tags are immutable git SHAs
+  pullPolicy: IfNotPresent
+
+# -- Names of existing registry Secrets, as a list of {name: ...}. Not needed while the image is public.
+imagePullSecrets: []
+
+# -- Replaces the chart name (rats) in resource names and labels
+nameOverride: ""
+# -- Replaces the whole generated name prefix (<release>-rats) on every resource
+fullnameOverride: ""
+
+# -- Required. Name of an existing Secret loaded with envFrom into every container.
+# Create it with External Secrets. Must hold DJANGO_SECRET_KEY, POSTGRES_USER,
+# POSTGRES_PASSWORD, POSTGRES_DB, MAILGUN_API_KEY, SENTRY_DSN and REDIS_URL.
+existingSecret: ""
+
+# -- Plain environment variables shared by every container (name: value).
+# Values must be strings: quote numbers and booleans, and use --set-string on
+# the CLI. POSTGRES_HOST, POSTGRES_PORT, DJANGO_GCP_STORAGE_BUCKET_NAME and
+# MAILGUN_DOMAIN are required. Other empty values are skipped so they cannot
+# shadow the same key in existingSecret. Set WEB_CONCURRENCY and
+# CELERY_WORKER_CONCURRENCY here, both default to 2 in the image.
+env:
+  DJANGO_ALLOWED_HOSTS: rats.dev
+  DJANGO_ADMIN_URL: admin/
+  DJANGO_GCP_STORAGE_BUCKET_NAME: ""
+  MAILGUN_DOMAIN: ""
+  # entrypoint waits on these with wait-for-it
+  POSTGRES_HOST: ""
+  POSTGRES_PORT: "5432"
+
+serviceAccount:
+  # -- Create a ServiceAccount for the web, worker and beat pods
+  create: true
+  # -- e.g. iam.gke.io/gcp-service-account for Workload Identity (GCS bucket)
+  annotations: {}
+  # -- Defaults to the chart fullname, or to "default" when create is false
+  name: ""
+
+# -- Annotations added to the web, worker and beat pods
+podAnnotations: {}
+
+# -- Pod security context for every pod. The ids match USER 1000 in the image.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+# -- Container security context for every container
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+
+web:
+  # -- Web pods, each running gunicorn with WEB_CONCURRENCY uvicorn workers
+  replicas: 2
+  # -- Web pod resources
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  pdb:
+    # -- Create a PodDisruptionBudget for the web pods
+    enabled: true
+    # -- maxUnavailable, not minAvailable: it cannot block a node drain forever at replicas: 1
+    maxUnavailable: 1
+  # -- Node labels the web pods require
+  nodeSelector: {}
+  # -- Tolerations for the web pods
+  tolerations: []
+  # -- Affinity rules for the web pods
+  affinity: {}
+
+worker:
+  # -- Deploy the Celery worker
+  enabled: true
+  # -- Celery worker pods
+  replicas: 1
+  # -- Worker pod resources. The memory limit is sized for CELERY_WORKER_CONCURRENCY=2, raise it with concurrency.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      # sized for CELERY_WORKER_CONCURRENCY=2: children recycle past 200MB, plus the main process and the ~100MB probe
+      memory: 768Mi
+  # -- Node labels the worker pods require
+  nodeSelector: {}
+  # -- Tolerations for the worker pods
+  tolerations: []
+  # -- Affinity rules for the worker pods
+  affinity: {}
+
+beat:
+  # -- Deploy Celery beat. Fixed at one replica, a second beat dispatches every scheduled task twice.
+  enabled: true
+  # -- Beat pod resources
+  resources:
+    requests:
+      cpu: 10m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+  # -- Node labels the beat pods require
+  nodeSelector: {}
+  # -- Tolerations for the beat pods
+  tolerations: []
+  # -- Affinity rules for the beat pods
+  affinity: {}
+
+migrate:
+  # -- Run manage.py migrate as a pre-install and pre-upgrade hook. It runs under the
+  # namespace's default ServiceAccount unless serviceAccount.create is false.
+  enabled: true
+  # -- Keep below helm's --timeout (default 5m), or the install or upgrade fails while the Job still runs
+  activeDeadlineSeconds: 240
+  # -- Migrate Job resources
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+# -- Service in front of the web pods. It forwards port to gunicorn on 5000.
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  # -- Create an Ingress for the web Service
+  enabled: false
+  # -- IngressClass name. Empty uses the cluster default.
+  className: ""
+  # -- Ingress annotations, e.g. for cert-manager or the ingress controller
+  annotations: {}
+  # -- Hosts and paths routed to the web Service. Each host must also be in env.DJANGO_ALLOWED_HOSTS.
+  hosts:
+    - host: rats.dev
+      paths:
+        - path: /
+          pathType: Prefix
+  # -- TLS entries as a list of {secretName, hosts}
+  tls: []

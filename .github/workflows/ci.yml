@@ -1,14 +1,13 @@
 name: CI
 
 on:
-  pull_request:
-    branches: [main]
-
   push:
     branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -38,7 +37,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: uvx --from rust-just==1.59.0 just lint
-      - run: git diff --exit-code
+      # staged so files lint created, e.g. a new chart README, fail too
+      - run: git add -A && git diff --cached --exit-code
+
+  chart:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: helm lint charts/rats --strict -f charts/rats/ci/test-values.yaml
+      - run: |
+          set -o pipefail
+          helm template rats charts/rats -f charts/rats/ci/test-values.yaml \
+            | docker run --rm -i ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e -strict -summary -
 
   test:
     runs-on: ubuntu-26.04
@@ -115,7 +128,7 @@ jobs:
 
   publish:
     if: github.event_name == 'push'
-    needs: [verify, lint, test, build]
+    needs: [verify, lint, chart, test, build]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:

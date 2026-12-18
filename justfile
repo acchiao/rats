@@ -39,6 +39,7 @@ lint:
     uv run --only-group dev pyproject-fmt pyproject.toml || [ $? -eq 1 ]
     uv run --only-group dev djlint rats/templates --reformat --warn
     uv run --only-group dev djlint rats/templates --lint
+    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/w" -w /w jnorwood/helm-docs:v1.16.1@sha256:2a582075b544e7cd3aa4d8aed78d3bd206b2e547ec5cb9c66ffb4cbde75f0525 --chart-search-root charts
     node_modules/.bin/prettier --write .
 
 # preflight: Boot the production image against Postgres and run migrations and deploy checks.

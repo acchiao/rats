@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "rats.fullname" . }}-web
+  labels:
+    {{- include "rats.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  replicas: {{ .Values.web.replicas }}
+  selector:
+    matchLabels:
+      {{- include "rats.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "rats.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: web
+    spec:
+      serviceAccountName: {{ include "rats.serviceAccountName" . }}
+      {{- include "rats.podCommon" . | nindent 6 }}
+      # must exceed the preStop sleep (5s) plus gunicorn --graceful-timeout (30s) in /start
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: web
+          {{- include "rats.containerCommon" . | nindent 10 }}
+          args: ["/start"]
+          env:
+            {{- include "rats.env" . | trim | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 5000
+          lifecycle:
+            preStop:
+              exec:
+                # gunicorn stops accepting on SIGTERM, before the pod has left the Service endpoints
+                command: ["sleep", "5"]
+          startupProbe:
+            httpGet:
+              path: /healthz/
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /healthz/
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz/
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.web.resources | nindent 12 }}
+      {{- with .Values.web.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.web.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.web.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

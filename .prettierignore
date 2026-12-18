@@ -1,1 +1,3 @@
 rats/templates/
+charts/*/templates/
+charts/*/README.md

@@ -1,0 +1,15 @@
+{{- if .Values.web.pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "rats.fullname" . }}-web
+  labels:
+    {{- include "rats.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  maxUnavailable: {{ .Values.web.pdb.maxUnavailable }}
+  selector:
+    matchLabels:
+      {{- include "rats.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: web
+{{- end }}
