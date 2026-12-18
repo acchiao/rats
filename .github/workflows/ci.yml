@@ -76,6 +76,8 @@ jobs:
 
   build:
     name: build (${{ matrix.arch }})
+    # holds packages: write, so no action runs here before the lockfile check passes
+    needs: verify
     strategy:
       matrix:
         include:
