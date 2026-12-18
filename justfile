@@ -44,3 +44,15 @@ lint:
     -uv run --only-group dev djlint rats/templates --reformat
     uv run --only-group dev djlint rats/templates --lint
     node_modules/.bin/prettier --write .
+
+# preflight: Boot the production image against Postgres and run migrations and deploy checks.
+preflight *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export COMPOSE_FILE=docker-compose.preflight.yml COMPOSE_PROJECT_NAME=rats-preflight
+    trap 'docker compose down -v' EXIT
+    docker compose up -d --wait --wait-timeout 120 {{args}} || { docker compose logs django; exit 1; }
+    curl -sS --fail --retry 30 --retry-all-errors --retry-delay 1 --max-time 2 -o /dev/null \
+        "http://$(docker compose port django 5000)/healthz/" || { docker compose logs django; exit 1; }
+    docker compose exec -T django python manage.py migrate --noinput
+    docker compose exec -T django python manage.py check --deploy --fail-level WARNING

@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-FROM --platform=$BUILDPLATFORM docker.io/node:26.14-bookworm-slim AS client-builder
+# check=error=true
+FROM --platform=$BUILDPLATFORM docker.io/node:26.14-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS client-builder
 
 ARG APP_HOME=/app
 WORKDIR ${APP_HOME}
@@ -8,9 +9,9 @@ RUN npm ci
 COPY ./webpack ${APP_HOME}/webpack
 COPY ./rats/static ${APP_HOME}/rats/static
 RUN npm run build
-FROM ghcr.io/astral-sh/uv:0.13.17 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 AS uv
 
-FROM python:3.14-slim-bookworm AS python-build-stage
+FROM python:3.14-slim-bookworm@sha256:b295aff0442bf828c71e01c8e6f4eab2076635fd84acc31099132efda6baffb7 AS python-build-stage
 
 COPY --from=uv /uv /bin/uv
 
@@ -47,7 +48,7 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.production \
     SENTRY_DSN= \
     /opt/venv/bin/python manage.py collectstatic --noinput
 
-FROM python:3.14-slim-bookworm AS python-run-stage
+FROM python:3.14-slim-bookworm@sha256:b295aff0442bf828c71e01c8e6f4eab2076635fd84acc31099132efda6baffb7 AS python-run-stage
 
 ARG APP_HOME=/app
 

@@ -1,0 +1,32 @@
+services:
+  django:
+    build:
+      context: .
+      dockerfile: ./compose/production/django/Dockerfile
+    image: rats:preflight
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ./.envs/.local/.postgres
+    environment:
+      DJANGO_SECRET_KEY: preflight-placeholder-not-a-real-secret-0123456789
+      DJANGO_ADMIN_URL: preflight/
+      DJANGO_GCP_STORAGE_BUCKET_NAME: preflight
+      MAILGUN_API_KEY: preflight
+      MAILGUN_DOMAIN: preflight
+      SENTRY_DSN: ""
+    command: /start
+    ports:
+      - "127.0.0.1::5000"
+
+  postgres:
+    build:
+      context: .
+      dockerfile: ./compose/production/postgres/Dockerfile
+    env_file:
+      - ./.envs/.local/.postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      retries: 30
