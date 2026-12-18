@@ -52,3 +52,5 @@ preflight *args:
         "http://$(docker compose port django 5000)/healthz/" || { docker compose logs django; exit 1; }
     docker compose exec -T django python manage.py migrate --noinput
     docker compose exec -T django python manage.py check --deploy --fail-level WARNING
+    # kombu imports its redis transport lazily, so nothing above loads it
+    docker compose exec -T django python -c "import kombu.transport.redis"
