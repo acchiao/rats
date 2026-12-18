@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # no COPY of the source: compose and the devcontainer bind-mount it at /app
 
 ENV PATH="${UV_PROJECT_ENVIRONMENT}/bin:$PATH"
-ENV PYTHONPATH="${UV_PROJECT_ENVIRONMENT}/lib/python3.14/site-packages:$PYTHONPATH"
+ENV PYTHONPATH="${UV_PROJECT_ENVIRONMENT}/lib/python3.14/site-packages"
 
 COPY --chmod=755 ./compose/production/django/entrypoint /entrypoint
 COPY --chmod=755 ./compose/local/django/start /start
