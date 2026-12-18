@@ -7,6 +7,7 @@ workflows:
         - 'actions/attest@v4.2.2'
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
+        - 'anchore/scan-action@v7.4.3'
         - 'astral-sh/setup-uv@v10.4.2'
         - 'docker/bake-action@v7.5.0'
         - 'docker/build-push-action@v7.4.0'
@@ -29,6 +30,11 @@ dependencies:
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
+    'anchore/scan-action@v7.4.3':
+        ref: 'v7.4.3'
+        commit: 'sha1-11983a512817154c80a9db660c1a184be7513ed6'
+        owner_id: 16208487
+        repo_id: 212692077
     'astral-sh/setup-uv@v10.4.2':
         ref: 'v10.4.2'
         commit: 'sha1-36300bab3f61b84e19f32b6bd26b7897f3c7e951'

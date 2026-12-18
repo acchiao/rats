@@ -94,6 +94,22 @@ jobs:
         with:
           context: .
           file: compose/production/django/Dockerfile
+          load: true
+          tags: rats:preflight
+          cache-from: type=gha,scope=django-production-${{ matrix.arch }}
+          provenance: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uvx --from rust-just==1.59.0 just preflight
+      - uses: anchore/scan-action@v7.4.3
+        with:
+          image: rats:preflight
+          only-fixed: true
+          severity-cutoff: critical
+          output-format: table
+      - uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: compose/production/django/Dockerfile
           push: ${{ github.event_name == 'push' }}
           tags: ghcr.io/${{ github.repository }}:${{ github.sha }}-${{ matrix.arch }}
           cache-from: type=gha,scope=django-production-${{ matrix.arch }}
