@@ -4,6 +4,11 @@ updates:
     directory: /
     schedule:
       interval: daily
+      time: "09:00"
+      timezone: America/Los_Angeles
+    commit-message:
+      prefix: chore
+      include: scope
     groups:
       github-actions:
         patterns:
@@ -16,6 +21,11 @@ updates:
       - compose/production/django/
     schedule:
       interval: daily
+      time: "09:00"
+      timezone: America/Los_Angeles
+    commit-message:
+      prefix: chore
+      include: scope
     ignore:
       - dependency-name: python
         update-types:
@@ -36,17 +46,42 @@ updates:
       - compose/production/traefik/
     schedule:
       interval: daily
+      time: "09:00"
+      timezone: America/Los_Angeles
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      infra:
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: docker-compose
     directories:
       - /
     schedule:
       interval: daily
+      time: "09:00"
+      timezone: America/Los_Angeles
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      docker-compose:
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: uv
     directory: /
     schedule:
       interval: daily
+      time: "09:00"
+      timezone: America/Los_Angeles
+    commit-message:
+      prefix: chore
+      include: scope
     groups:
       python:
         update-types:
@@ -57,6 +92,11 @@ updates:
     directory: /
     schedule:
       interval: daily
+      time: "09:00"
+      timezone: America/Los_Angeles
+    commit-message:
+      prefix: chore
+      include: scope
     groups:
       npm:
         update-types:
