@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM --platform=$BUILDPLATFORM docker.io/node:26.5-bookworm-slim AS client-builder
 
 ARG APP_HOME=/app
@@ -29,6 +30,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     uv sync --locked --no-install-project --no-dev
 COPY . ${APP_HOME}
+# runtime user cannot write __pycache__ under the root-owned app dir
+RUN python -m compileall -q ${APP_HOME}
 COPY --from=client-builder ${APP_HOME}/rats/static/webpack_bundles ${APP_HOME}/rats/static/webpack_bundles
 COPY --from=client-builder ${APP_HOME}/webpack-stats.json ${APP_HOME}/webpack-stats.json
 
@@ -48,17 +51,18 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
   && rm -rf /var/lib/apt/lists/*
 
 
-COPY --chown=django:django --chmod=755 ./compose/production/django/entrypoint /entrypoint
-COPY --chown=django:django --chmod=755 ./compose/production/django/start /start
-COPY --chown=django:django --chmod=755 ./compose/production/django/celery/worker/start /start-celeryworker
-COPY --chown=django:django --chmod=755 ./compose/production/django/celery/beat/start /start-celerybeat
-COPY --chown=django:django --chmod=755 ./compose/production/django/celery/flower/start /start-flower
+COPY --chmod=755 ./compose/production/django/entrypoint /entrypoint
+COPY --chmod=755 ./compose/production/django/start /start
+COPY --chmod=755 ./compose/production/django/celery/worker/start /start-celeryworker
+COPY --chmod=755 ./compose/production/django/celery/beat/start /start-celerybeat
+COPY --chmod=755 ./compose/production/django/celery/flower/start /start-flower
 
 # venv in its own layer so a code-only change does not re-push it
-COPY --from=python-build-stage --chown=django:django /opt/venv /opt/venv
-COPY --from=python-build-stage --chown=django:django ${APP_HOME} ${APP_HOME}
+COPY --from=python-build-stage /opt/venv /opt/venv
+COPY --from=python-build-stage ${APP_HOME} ${APP_HOME}
 
-RUN chown django:django ${APP_HOME}
+# code and venv stay root-owned, collectstatic in start only writes here
+RUN install -d -o django -g django ${APP_HOME}/staticfiles
 
 ENV PATH="/opt/venv/bin:$PATH"
 

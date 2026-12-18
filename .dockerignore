@@ -14,3 +14,4 @@
 node_modules
 rats/static/webpack_bundles
 webpack-stats.json
+staticfiles/
