@@ -36,12 +36,22 @@ updates:
       - compose/production/traefik/
     schedule:
       interval: daily
+    groups:
+      infra:
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: docker-compose
     directories:
       - /
     schedule:
       interval: daily
+    groups:
+      docker-compose:
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: uv
     directory: /
