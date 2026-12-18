@@ -58,6 +58,7 @@ spec:
             failureThreshold: 3
           resources:
             {{- toYaml .Values.web.resources | nindent 12 }}
+      {{- include "rats.topologySpread" (dict "ctx" . "component" "web") | nindent 6 }}
       {{- with .Values.web.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
