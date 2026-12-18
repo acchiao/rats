@@ -1,4 +1,4 @@
-# Placeholder values for the chart job in .github/workflows/ci.yml, ingress on so it is validated too
+# Placeholder values for the render and install jobs in .github/workflows/ci.yml, ingress on so it is validated too
 image:
   tag: ci
 existingSecret: ci

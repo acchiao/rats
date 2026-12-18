@@ -10,10 +10,10 @@ services:
     env_file:
       - ./.envs/.local/.postgres
     environment:
-      DJANGO_SECRET_KEY: preflight-placeholder-not-a-real-secret-0123456789
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-preflight-placeholder-not-a-real-secret-0123456789}
       DJANGO_ADMIN_URL: preflight/
       DJANGO_GCP_STORAGE_BUCKET_NAME: preflight
-      MAILGUN_API_KEY: preflight
+      MAILGUN_API_KEY: ${MAILGUN_API_KEY:-preflight}
       MAILGUN_DOMAIN: preflight
       SENTRY_DSN: ""
     command: /start
